@@ -55,14 +55,14 @@ def test_load_state_missing_file(tmp_path):
 
 def test_load_state_valid(tmp_path):
     f = tmp_path / "state.json"
-    f.write_text('{"One Piece": [["Lunes, 1 Enero 2026", "- One Piece"]]}', encoding="utf-8")
+    f.write_text('{"One Piece": [["Lunes, 1 Enero 2026", "- One Piece", "op#1"]]}', encoding="utf-8")
     with patch("src.files.STATE_FILE", str(f)):
         state = load_state()
-    assert state == {"One Piece": [["Lunes, 1 Enero 2026", "- One Piece"]]}
+    assert state == {"One Piece": [["Lunes, 1 Enero 2026", "- One Piece", "op#1"]]}
 
 
 def test_save_load_state_roundtrip(tmp_path):
-    state = {"One Piece": [["Lunes, 1 Enero 2026", "- One Piece vol 120"]]}
+    state = {"One Piece": [["Lunes, 1 Enero 2026", "- One Piece nº 120", "op#120"]]}
     f = str(tmp_path / "state.json")
     with patch("src.files.STATE_FILE", f):
         save_state(state)
@@ -71,7 +71,7 @@ def test_save_load_state_roundtrip(tmp_path):
 
 
 def test_save_state_preserves_non_ascii(tmp_path):
-    state = {"ドラゴンボール": [["Lunes, 1 Enero 2026", "- ドラゴンボール vol 42"]]}
+    state = {"ドラゴンボール": [["Lunes, 1 Enero 2026", "- ドラゴンボール nº 42", "db#42"]]}
     f = str(tmp_path / "state.json")
     with patch("src.files.STATE_FILE", f):
         save_state(state)
@@ -80,15 +80,15 @@ def test_save_state_preserves_non_ascii(tmp_path):
 
 
 def test_merge_states_disjoint_titles():
-    a = {"One Piece": [["date1", "item1"]]}
-    b = {"Naruto": [["date2", "item2"]]}
+    a = {"One Piece": [["date1", "item1", "key1"]]}
+    b = {"Naruto": [["date2", "item2", "key2"]]}
     merged = merge_states(a, b)
-    assert merged["One Piece"] == [["date1", "item1"]]
-    assert merged["Naruto"] == [["date2", "item2"]]
+    assert merged["One Piece"] == [["date1", "item1", "key1"]]
+    assert merged["Naruto"] == [["date2", "item2", "key2"]]
 
 
 def test_merge_states_deduplication():
-    entry = ["date1", "item1"]
+    entry = ["date1", "item1", "key1"]
     a = {"One Piece": [entry]}
     b = {"One Piece": [entry]}
     merged = merge_states(a, b)
@@ -96,8 +96,8 @@ def test_merge_states_deduplication():
 
 
 def test_merge_states_combines_entries():
-    a = {"One Piece": [["date1", "item1"]]}
-    b = {"One Piece": [["date2", "item2"]]}
+    a = {"One Piece": [["date1", "item1", "key1"]]}
+    b = {"One Piece": [["date2", "item2", "key2"]]}
     merged = merge_states(a, b)
     assert len(merged["One Piece"]) == 2
 
@@ -107,12 +107,12 @@ def test_merge_states_empty_both():
 
 
 def test_merge_states_empty_part():
-    a = {"One Piece": [["date1", "item1"]]}
+    a = {"One Piece": [["date1", "item1", "key1"]]}
     merged = merge_states(a, {})
-    assert merged["One Piece"] == [["date1", "item1"]]
+    assert merged["One Piece"] == [["date1", "item1", "key1"]]
 
 
 def test_merge_states_empty_total():
-    b = {"One Piece": [["date1", "item1"]]}
+    b = {"One Piece": [["date1", "item1", "key1"]]}
     merged = merge_states({}, b)
-    assert merged["One Piece"] == [["date1", "item1"]]
+    assert merged["One Piece"] == [["date1", "item1", "key1"]]

@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from src.email import send_email
 
 ENV = {
@@ -36,3 +38,24 @@ def test_send_email_omits_empty_date_changed_section():
         "entries_date_changed": [],
     })
     assert "release date" not in body
+
+
+def test_send_email_section_order():
+    body = _sent_body({
+        "entries_added": ["- Added"],
+        "entries_removed": ["- Removed"],
+        "entries_date_changed": ["- Moved"],
+    })
+    assert body.index("- Added") < body.index("- Moved") < body.index("- Removed")
+
+
+def test_send_email_source_link_is_current_calendar():
+    body = _sent_body({"entries_added": ["- Added"], "entries_removed": [], "entries_date_changed": []})
+    assert "Source: https://www.listadomanga.es/calendario\n" in body + "\n"
+
+
+def test_send_email_missing_settings_raises():
+    with patch.dict("os.environ", {}, clear=True), patch("src.email.smtplib.SMTP") as smtp:
+        with pytest.raises(EnvironmentError, match="SMTP_HOST"):
+            send_email({"entries_added": ["- Added"]})
+    smtp.assert_not_called()

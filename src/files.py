@@ -1,6 +1,7 @@
 import json
 import os
 
+from src.entry import State
 from src.global_variables import STATE_FILE, WATCH_FILE
 
 
@@ -26,16 +27,16 @@ def load_watch_list(path: str = WATCH_FILE) -> list[str]:
             watch.append(line)
 
     if not watch:
-        raise ValueError("watch.txt is empty (add at least one manga title).")
+        raise ValueError(f"{path} is empty (add at least one manga title).")
 
     return watch
 
 
-def load_state() -> dict:
+def load_state() -> State:
     """
     Load the previous execution state from state file.
     Returns:
-        dict: The previous state as a dictionary.
+        State: The previous state, or an empty one on the first run.
     """
     if not os.path.exists(STATE_FILE):
         return {}
@@ -43,20 +44,24 @@ def load_state() -> dict:
         return json.load(f)
 
 
-def save_state(state: dict):
+def save_state(state: State):
     """
-    Save the current execution state to sate file.
+    Save the current execution state to state file.
     Args:
-        state (dict): The state to save.
+        state (State): The state to save.
     """
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
-def merge_states(total: dict, part: dict) -> dict:
+def merge_states(total: State, part: State) -> State:
     """
-    Merge two states of the form: {title: [[date, item], ...]}
-    De-dupes by converting to sets of tuples.
+    Merge two states, removing duplicated entries.
+    Args:
+        total (State): The state to merge into.
+        part (State): The state to add.
+    Returns:
+        State: A new state with the titles and entries of both.
     """
     merged = {}
     all_titles = set(total.keys()) | set(part.keys())

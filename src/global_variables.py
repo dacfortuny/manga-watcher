@@ -1,5 +1,5 @@
 BASE_URL = "https://www.listadomanga.es"
-CALENDAR_URL = f"{BASE_URL}/calendario.php"
+CALENDAR_URL = f"{BASE_URL}/calendario"
 
 WATCH_FILE = "watch.txt"
 STATE_FILE = "state.json"

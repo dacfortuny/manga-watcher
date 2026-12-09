@@ -8,12 +8,40 @@ from src.global_variables import CALENDAR_URL
 
 load_dotenv()
 
+# Email sections, in order: key in the changes dict -> heading
+SECTIONS = {
+    "entries_added": "The following new volumes were detected in the Listado Manga calendar:",
+    "entries_date_changed": "The release date of the following volumes changed:",
+    "entries_removed": "The following volumes were removed from the Listado Manga calendar:",
+}
+
+
+def build_body(changes: dict[str, list[str]]) -> str:
+    """
+    Build the email body: one section per non-empty kind of change.
+    Args:
+        changes (dict[str, list[str]]): Formatted lines for each kind of change
+            (see src.changes.compute_changes).
+    Returns:
+        str: The plain-text body.
+    """
+    parts = [
+        heading + "\n" + "\n".join(changes[key]) + "\n"
+        for key, heading in SECTIONS.items()
+        if changes.get(key)
+    ]
+    parts.append(f"Source: {CALENDAR_URL}")
+    return "\n".join(parts)
+
+
 def send_email(changes: dict[str, list[str]]):
     """
     Send an email with the given changes.
     Args:
-        changes (dict[str, list[str]]): A dictionary with lists of added,
-            rescheduled and removed entries.
+        changes (dict[str, list[str]]): Formatted lines for each kind of change
+            (see src.changes.compute_changes).
+    Raises:
+        EnvironmentError: If a required SMTP setting is missing.
     """
 
     required = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_TO"]
@@ -21,45 +49,15 @@ def send_email(changes: dict[str, list[str]]):
     if missing:
         raise EnvironmentError(f"Missing required environment variables: {', '.join(missing)}")
 
-    smtp_host = os.environ["SMTP_HOST"]
-    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
     smtp_user = os.environ["SMTP_USER"]
-    smtp_pass = os.environ["SMTP_PASS"]
-    email_to = os.environ["EMAIL_TO"]
-    email_from = os.environ.get("EMAIL_FROM", smtp_user)
 
     msg = EmailMessage()
     msg["Subject"] = "ListadoManga: release date changes detected"
-    msg["From"] = email_from
-    msg["To"] = email_to
-    content_parts = []
-    
-    if changes["entries_added"]:
-        content_parts.append(
-            "The following new volumes were detected in the Listado Manga calendar:\n"
-            + "\n".join(changes["entries_added"])
-            + "\n"
-        )
-    
-    if changes.get("entries_date_changed"):
-        content_parts.append(
-            "The release date of the following volumes changed:\n"
-            + "\n".join(changes["entries_date_changed"])
-            + "\n"
-        )
+    msg["From"] = os.environ.get("EMAIL_FROM", smtp_user)
+    msg["To"] = os.environ["EMAIL_TO"]
+    msg.set_content(build_body(changes))
 
-    if changes["entries_removed"]:
-        content_parts.append(
-            "The following volumes were removed from the Listado Manga calendar:\n"
-            + "\n".join(changes["entries_removed"])
-            + "\n"
-        )
-    
-    content_parts.append(f"Source: {CALENDAR_URL}")
-    
-    msg.set_content("\n".join(content_parts))
-
-    with smtplib.SMTP(smtp_host, smtp_port) as s:
+    with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT", "587"))) as s:
         s.starttls()
-        s.login(smtp_user, smtp_pass)
+        s.login(smtp_user, os.environ["SMTP_PASS"])
         s.send_message(msg)

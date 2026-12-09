@@ -3,45 +3,46 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
+from src.entry import Entry
 from src.scrapping import extract_watch_entries, fetch_calendar_entries
 
 DATE = "Martes, 1 de diciembre de 2026"
 
 
 def test_extract_watch_entries_basic():
-    entries = [(DATE, "- One Piece nº 120", "op1#120")]
+    entries = [Entry(DATE, "- One Piece nº 120", "op1#120")]
     result = extract_watch_entries(entries, ["One Piece"])
     assert result == {"One Piece": [[DATE, "- One Piece nº 120", "op1#120"]]}
 
 
 def test_extract_watch_entries_case_insensitive():
-    entries = [(DATE, "- ONE PIECE nº 120", "op1#120")]
+    entries = [Entry(DATE, "- ONE PIECE nº 120", "op1#120")]
     result = extract_watch_entries(entries, ["One Piece"])
     assert result == {"One Piece": [[DATE, "- ONE PIECE nº 120", "op1#120"]]}
 
 
 def test_extract_watch_entries_longest_match_wins():
-    entries = [(DATE, "- Dragon Ball Super nº 5", "dbs1#5")]
+    entries = [Entry(DATE, "- Dragon Ball Super nº 5", "dbs1#5")]
     result = extract_watch_entries(entries, ["Dragon Ball", "Dragon Ball Super"])
     assert result["Dragon Ball Super"] == [[DATE, "- Dragon Ball Super nº 5", "dbs1#5"]]
     assert result["Dragon Ball"] == []
 
 
 def test_extract_watch_entries_no_match():
-    entries = [(DATE, "- Naruto nº 1", "nar1#1")]
+    entries = [Entry(DATE, "- Naruto nº 1", "nar1#1")]
     assert extract_watch_entries(entries, ["One Piece"]) == {"One Piece": []}
 
 
 def test_extract_watch_entries_multiple_dates():
     entries = [
-        (DATE, "- One Piece nº 120", "op1#120"),
-        ("Miércoles, 2 de diciembre de 2026", "- One Piece nº 121", "op1#121"),
+        Entry(DATE, "- One Piece nº 120", "op1#120"),
+        Entry("Miércoles, 2 de diciembre de 2026", "- One Piece nº 121", "op1#121"),
     ]
     assert len(extract_watch_entries(entries, ["One Piece"])["One Piece"]) == 2
 
 
 def test_extract_watch_entries_empty_watch_list():
-    assert extract_watch_entries([(DATE, "- One Piece nº 120", "op1#120")], []) == {}
+    assert extract_watch_entries([Entry(DATE, "- One Piece nº 120", "op1#120")], []) == {}
 
 
 def _mock_response(html: str, status_code: int = 200, headers: dict | None = None) -> Mock:

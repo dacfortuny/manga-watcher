@@ -38,10 +38,11 @@ def is_calendar_date(text: str) -> bool:
         return True
     return bool(MONTH_DATE_RE.fullmatch(text)) and text.split()[0].lower() in SPANISH_MONTHS
 
+
 def month_year_iter(start: date, months_ahead: int = 12):
     """
-    Generate (month, year) tuples starting from 'start' date for 'months_ahead
-    months.
+    Generate (month, year) tuples for 'months_ahead' months, starting with
+    the month of 'start'.
     Args:
         start (date): The starting date.
         months_ahead (int): Number of months to generate.
@@ -55,6 +56,7 @@ def month_year_iter(start: date, months_ahead: int = 12):
         if m == 13:
             m = 1
             y += 1
+
 
 def parse_spanish_date(date_str: str) -> date:
     """
@@ -79,11 +81,7 @@ def parse_spanish_date(date_str: str) -> date:
         return date(year, month, calendar.monthrange(year, month)[1])
 
     day_str, month_str, year_str = parts
-    day = int(day_str)
-    month = SPANISH_MONTHS[month_str.lower()]
-    year = int(year_str)
-
-    return date(year, month, day)
+    return date(int(year_str), SPANISH_MONTHS[month_str.lower()], int(day_str))
 
 
 def calendar_url_for(month: int, year: int) -> str:
