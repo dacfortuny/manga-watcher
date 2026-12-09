@@ -9,6 +9,9 @@ Manga Watcher is a simple script that monitors updates on **Listado Manga** for 
 -   Track multiple manga series
 -   Automatically check for updates
 -   Send email notifications when new volumes are released
+-   Report rescheduled volumes as a date change (old → new date), including
+    releases announced for a month without an exact day
+-   Ignore text-only edits (title, author...) of volumes that keep their date
 -   Lightweight and easy to configure
 
 ------------------------------------------------------------------------

@@ -12,7 +12,8 @@ def send_email(changes: dict[str, list[str]]):
     """
     Send an email with the given changes.
     Args:
-        changes (dict[str, list[str]]): A dictionary with lists of added and removed entries.
+        changes (dict[str, list[str]]): A dictionary with lists of added,
+            rescheduled and removed entries.
     """
 
     required = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_TO"]
@@ -40,6 +41,13 @@ def send_email(changes: dict[str, list[str]]):
             + "\n"
         )
     
+    if changes.get("entries_date_changed"):
+        content_parts.append(
+            "The release date of the following volumes changed:\n"
+            + "\n".join(changes["entries_date_changed"])
+            + "\n"
+        )
+
     if changes["entries_removed"]:
         content_parts.append(
             "The following volumes were removed from the Listado Manga calendar:\n"

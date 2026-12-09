@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from src.dates import DATE_RE, SPANISH_MONTHS, calendar_url_for, month_year_iter, parse_spanish_date
+from src.dates import DATE_RE, SPANISH_MONTHS, is_calendar_date, calendar_url_for, month_year_iter, parse_spanish_date
 
 
 def test_parse_spanish_date_basic():
@@ -30,6 +30,20 @@ def test_date_re_matches_both_formats():
     assert DATE_RE.search("Martes, 1 de diciembre de 2026")
     # Month-only entries ("sin día") are not day headers
     assert not DATE_RE.search("Diciembre de 2026")
+
+
+def test_parse_spanish_date_month_only_is_last_day():
+    assert parse_spanish_date("Diciembre de 2026") == date(2026, 12, 31)
+    assert parse_spanish_date("Febrero de 2028") == date(2028, 2, 29)
+
+
+def test_is_calendar_date():
+    assert is_calendar_date("Martes, 1 de diciembre de 2026")
+    assert is_calendar_date("Lunes, 8 Enero 2026")
+    assert is_calendar_date("Diciembre de 2026")
+    assert not is_calendar_date("Calendario de 2027")
+    assert not is_calendar_date("Próximamente")
+    assert not is_calendar_date("- Diciembre de 2026")
 
 
 def test_parse_spanish_date_invalid_month():

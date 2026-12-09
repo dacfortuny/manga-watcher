@@ -1,3 +1,4 @@
+import calendar
 import re
 from datetime import date
 
@@ -23,6 +24,20 @@ DATE_RE = re.compile(
     re.I
 )
 
+# Releases with only a month known ("sin día"), e.g. 'Diciembre de 2026'
+MONTH_DATE_RE = re.compile(r"[^\W\d_]+\s+de\s+\d{4}", re.I)
+
+
+def is_calendar_date(text: str) -> bool:
+    """
+    Check whether a string is a calendar date header: either a full day
+    ('Martes, 1 de diciembre de 2026') or a month only ('Diciembre de 2026').
+    """
+    text = text.strip()
+    if DATE_RE.fullmatch(text):
+        return True
+    return bool(MONTH_DATE_RE.fullmatch(text)) and text.split()[0].lower() in SPANISH_MONTHS
+
 def month_year_iter(start: date, months_ahead: int = 12):
     """
     Generate (month, year) tuples starting from 'start' date for 'months_ahead
@@ -43,17 +58,25 @@ def month_year_iter(start: date, months_ahead: int = 12):
 
 def parse_spanish_date(date_str: str) -> date:
     """
-    Parse a Spanish date string into a date object. Accepts both
-    'Lunes, 8 Enero 2026' and 'Lunes, 8 de enero de 2026'.
+    Parse a Spanish date string into a date object. Accepts
+    'Lunes, 8 Enero 2026', 'Lunes, 8 de enero de 2026' and month-only dates
+    such as 'Diciembre de 2026'. A month-only date maps to the last day of
+    that month, so it sorts after the known days and only counts as past once
+    the whole month has gone by.
     Args:
         date_str (str): The Spanish date string.
     Returns:
         date: The corresponding date object.
     """
-    # Remove weekday
-    _, rest = date_str.split(",", 1)
-    # '8 Enero 2026' or '8 de enero de 2026'
+    # Remove weekday, if any
+    rest = date_str.split(",", 1)[1] if "," in date_str else date_str
+    # '8 Enero 2026', '8 de enero de 2026' or 'diciembre de 2026'
     parts = [p for p in rest.split() if p.lower() != "de"]
+
+    if len(parts) == 2:
+        month_str, year_str = parts
+        year, month = int(year_str), SPANISH_MONTHS[month_str.lower()]
+        return date(year, month, calendar.monthrange(year, month)[1])
 
     day_str, month_str, year_str = parts
     day = int(day_str)
