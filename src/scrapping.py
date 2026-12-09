@@ -10,41 +10,43 @@ def fetch_calendar_lines(url: str) -> list[str]:
     Args:
         url (str): The URL to fetch the calendar from.
     Returns:
-        list[str]: A list of cleaned calendar lines.
+        list[str]: A flat list where each date header (e.g. 'Martes, 1 de
+        diciembre de 2026') is followed by its items, each prefixed with '- '.
+    Raises:
+        RuntimeError: If the server redirects (the URL scheme has changed).
     """
-    
-    r = requests.get(url, headers={"User-Agent": UA}, timeout=30)
+
+    r = requests.get(url, headers={"User-Agent": UA}, timeout=30, allow_redirects=False)
     r.raise_for_status()
+    if 300 <= r.status_code < 400:
+        # A redirect means the site changed its URLs: fail loudly instead of
+        # silently scraping whatever page we were sent to.
+        raise RuntimeError(
+            f"{url} redirected to {r.headers.get('Location')!r}; calendar URL format may have changed"
+        )
 
     soup = BeautifulSoup(r.text, "html.parser")
-    raw_lines = [ln.strip() for ln in soup.get_text("\n").splitlines()]
-
     lines: list[str] = []
-    buffer: list[str] = []
 
-    for ln in raw_lines:
-        if not ln:
+    # One block per (day, publisher): a date header plus its list of releases
+    for block in soup.select("section.bloque-editorial"):
+        time_tag = block.select_one("p.fecha-editorial time")
+        if time_tag is None:
             continue
+        date_str = " ".join(time_tag.get_text().split())
+        if not DATE_RE.search(date_str):
+            continue
+        lines.append(date_str)
 
-        # Start of a new calendar item
-        if ln == "-" or ln.startswith("- "):
-            if buffer:
-                lines.append(" ".join(buffer))
-                buffer = []
-            buffer.append("-")
-
-        # Continuation of the same item
-        elif buffer and not DATE_RE.search(ln):
-            buffer.append(ln)
-
-        else:
-            if buffer:
-                lines.append(" ".join(buffer))
-                buffer = []
-            lines.append(ln)
-
-    if buffer:
-        lines.append(" ".join(buffer))
+        # Only the text list: each release also appears as a cover card
+        for span in block.select("li.linea-numero span.texto-linea"):
+            # Drop status badges (NOVEDAD, SERIE AL DÍA...): they come and go
+            # and would otherwise be reported as changes
+            for badge in span.select(".pildora-estado"):
+                badge.decompose()
+            text = " ".join(span.get_text().split())
+            if text:
+                lines.append(f"- {text}")
 
     return lines
 

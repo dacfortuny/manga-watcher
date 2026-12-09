@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from src.dates import SPANISH_MONTHS, calendar_url_for, month_year_iter, parse_spanish_date
+from src.dates import DATE_RE, SPANISH_MONTHS, calendar_url_for, month_year_iter, parse_spanish_date
 
 
 def test_parse_spanish_date_basic():
@@ -18,6 +18,18 @@ def test_parse_spanish_date_all_months():
     for name, num in SPANISH_MONTHS.items():
         d = parse_spanish_date(f"Lunes, 1 {name.capitalize()} 2026")
         assert d.month == num
+
+
+def test_parse_spanish_date_with_de():
+    assert parse_spanish_date("Martes, 1 de diciembre de 2026") == date(2026, 12, 1)
+    assert parse_spanish_date("Miércoles, 2 de diciembre de 2026") == date(2026, 12, 2)
+
+
+def test_date_re_matches_both_formats():
+    assert DATE_RE.search("Lunes, 8 Enero 2026")
+    assert DATE_RE.search("Martes, 1 de diciembre de 2026")
+    # Month-only entries ("sin día") are not day headers
+    assert not DATE_RE.search("Diciembre de 2026")
 
 
 def test_parse_spanish_date_invalid_month():
@@ -58,10 +70,9 @@ def test_month_year_iter_spans_two_years():
     assert years == {2025, 2026}
 
 
-def test_calendar_url_for_contains_params():
-    url = calendar_url_for(3, 2026)
-    assert "mes=3" in url
-    assert "ano=2026" in url
+def test_calendar_url_for_path_format():
+    assert calendar_url_for(3, 2026) == "https://www.listadomanga.es/calendario/2026/03"
+    assert calendar_url_for(12, 2026) == "https://www.listadomanga.es/calendario/2026/12"
 
 
 def test_calendar_url_for_starts_with_https():

@@ -1,6 +1,6 @@
 from datetime import date
 
-from src.dates import calendar_url_for, month_year_iter, parse_spanish_date
+from src.dates import DATE_RE, calendar_url_for, month_year_iter, parse_spanish_date
 from src.email import send_email
 from src.files import load_state, load_watch_list, merge_states, save_state
 from src.scrapping import extract_watch_entries, fetch_calendar_lines
@@ -86,6 +86,9 @@ def main():
         except Exception as e:
             print(f"Warning: failed to fetch {url}: {e}")
             continue
+
+        if not any(DATE_RE.search(ln) for ln in lines):
+            print(f"Warning: no release dates found at {url} (page layout may have changed)")
 
         month_state = extract_watch_entries(lines, watch)
         new_state = merge_states(new_state, month_state)
